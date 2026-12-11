@@ -1,7 +1,7 @@
 name: RMp - Build and validate
 on:
   push:
-    branches: [main]
+    branches: [main, feature/hyper-routes]
   workflow_dispatch:
 
 permissions:
