@@ -1,6 +1,6 @@
 # RMp — RIFT MOTOR PROTOCOL
 
-**Prototipo de carreras arcade futuristas en 3D · Nah086 · v0.1.0**
+**Prototipo de carreras arcade futuristas en 3D · Nah086 · v0.1.1**
 
 *El asfalto termina. La ciudad no.*
 
@@ -50,7 +50,9 @@ El ejecutable no está firmado digitalmente. Se genera con la plantilla de expor
 | Efectos visuales | O | — |
 | Pantalla completa | F11 | — |
 
-## Contenido de v0.1.0
+## Contenido de v0.1.1
+
+**Pulido visual:** iluminación de pista mejorada con reflejo de neón, cámara más cercana, estelas unidas a los propulsores y lluvia más sutil. El motor de conducción sigue intacto.
 
 - **Distrito 09**: recorrido cerrado de 3,835 metros por vuelta, elevado sobre una ciudad generada proceduralmente.
 - Loop vertical helicoidal, peraltes y cambios de nivel, túnel de energía, bifurcación de bonus y sección de cristal.

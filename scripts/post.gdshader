@@ -27,7 +27,7 @@ void fragment(){
 	vec2 cell=floor(r);
 	float n=hash(cell);
 	float drop=step(0.964,n)*(1.0-smoothstep(0.02,0.46,abs(fract(r.x)-0.5)))*smoothstep(0.0,0.45,fract(r.y));
-	c+=vec3(0.14,0.28,0.45)*drop*0.38*enabled;
+	c+=vec3(0.14,0.28,0.45)*drop*0.23*enabled;
 	c*=1.0-edge*0.20;
 	c=mix(c,vec3(0.7,0.08,0.18),impact*edge*0.34);
 	COLOR=vec4(c,1.0);

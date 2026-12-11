@@ -1,4 +1,4 @@
-# Diseño técnico — RMp 0.1.0
+# Diseño técnico — RMp 0.1.1
 
 ## Objetivo y alcance
 
@@ -34,7 +34,7 @@ flowchart TD
   X --> C
 ```
 
-El ciclo de física se ejecuta a 60 Hz en `_physics_process(delta)`; la mezcla de audio y el HUD se actualizan en `_process(delta)`. La cámara interpola la pose local y su FOV cambia de 81 a ~103 grados. La UI no altera directamente nuestro simulador. Los tests pueden invocar la misma función `_simulate` con controles conocidos.
+El ciclo de física se ejecuta a 60 Hz en `_physics_process(delta)`; la mezcla de audio y el HUD se actualizan en `_process(delta)`. La cámara interpola la pose local y su FOV cambia de 75 a ~91 grados. La UI no altera directamente nuestro simulador. Los tests pueden invocar la misma función `_simulate` con controles conocidos.
 
 ## Sistema de pista y gravedad
 

@@ -151,7 +151,7 @@ func _menu() -> void:
 	# Hero framing leaves the actual 3D city and track visible through the panel.
 	draw_line(Vector2(84,82),Vector2(1196,82),CYAN,1.0)
 	draw_line(Vector2(84,82),Vector2(84,107),CYAN,3.0)
-	txt("NAH086   //   PROTOTIPO 0.1.0",Vector2(84,62),16,CYAN)
+	txt("NAH086   //   PROTOTIPO 0.1.1",Vector2(84,62),16,CYAN)
 	txt("DISTRICT 09  /  2178",Vector2(1196,62),16,MUTED,2)
 	panel(Rect2(246,155,788,437),PINK)
 	txt("R M P",Vector2(640,283),104,WHITE,1)

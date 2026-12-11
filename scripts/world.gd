@@ -77,11 +77,13 @@ void fragment(){
 	float stripe = (1.0-smoothstep(0.006,0.016,abs(x-0.5))) * step(0.55,fract(along/18.0));
 	float lane = (1.0-smoothstep(0.003,0.008,abs(x-0.25)) + 1.0-smoothstep(0.003,0.008,abs(x-0.75))) * 0.16;
 	float seam = 1.0-smoothstep(0.018,0.045,abs(fract(along/8.0)-0.5));
-	vec3 asphalt= mix(vec3(0.023,0.03,0.056),vec3(0.045,0.057,0.086),wet);
+	vec3 asphalt= mix(vec3(0.036,0.048,0.072),vec3(0.074,0.098,0.138),wet);
 	ALBEDO=asphalt+ vec3(0.06,0.09,0.14)*(stripe+lane) - seam*0.008;
 	METALLIC=0.67;
 	ROUGHNESS=0.22+wet*0.12;
-	EMISSION=vec3(0.10,0.30,0.38)*stripe*0.6 + vec3(0.04,0.13,0.18)*lane;
+	float halo=exp(-min(x,1.0-x)*24.0);
+	vec3 spill=mix(vec3(0.035,0.40,0.53),vec3(0.65,0.05,0.23),x);
+	EMISSION=asphalt*0.58 + vec3(0.10,0.30,0.38)*stripe*0.62 + vec3(0.04,0.13,0.18)*lane + spill*halo*0.22;
 }
 """
 	m.shader=sh
@@ -104,10 +106,10 @@ func _make_environment() -> void:
 	sky=WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode=Environment.BG_COLOR
-	e.background_color=Color(0.018,0.025,0.063)
+	e.background_color=Color(0.043,0.057,0.113)
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color=Color(0.33,0.43,0.68)
-	e.ambient_light_energy=0.75
+	e.ambient_light_color=Color(0.46,0.54,0.72)
+	e.ambient_light_energy=1.0
 	e.fog_enabled=true
 	e.fog_light_color=Color(0.055,0.072,0.14)
 	e.fog_density=0.00065
@@ -175,8 +177,8 @@ func _make_city() -> void:
 					if j!=1:
 						windows[c].append(_tr(Vector3(cx-w*0.5-0.1,y,cz+oz),Vector3(0.14,0.8,d*0.18)))
 						windows[c].append(_tr(Vector3(cx+w*0.5+0.1,y,cz+oz),Vector3(0.14,0.8,d*0.18)))
-	_multimesh("Obsidian towers",towers,material(Color(0.045,0.060,0.105),0.0,0.35))
-	_multimesh("Indigo towers",towers2,material(Color(0.075,0.049,0.11),0.0,0.35))
+	_multimesh("Obsidian towers",towers,material(Color(0.070,0.090,0.145),0.0,0.35))
+	_multimesh("Indigo towers",towers2,material(Color(0.105,0.071,0.155),0.0,0.35))
 	_multimesh("Roof trim",rooftops,material(Color(0.14,0.20,0.27),0.18,0.4))
 	_multimesh("Antennae",cables,pink)
 	for i in range(3):
@@ -263,7 +265,7 @@ func _make_features() -> void:
 		box(arch,Vector3(12.7*sign_side,6.0,0),Vector3(0.6,12,0.9),border)
 	box(arch,Vector3(0,12,0),Vector3(25.9,0.75,1.2),border)
 	var title:=Label3D.new();title.text="RIFT / DISTRICT 09";title.font_size=90;title.pixel_size=0.043
-	title.position=Vector3(0,11.5,0.8);title.rotation.y=PI
+	title.position=Vector3(0,11.5,0.8);title.rotation.y=0
 	title.modulate=Color(0.62,0.93,1);title.outline_size=8
 	arch.add_child(title)
 	# Holographic ads near different segments, kept outside the lane.
@@ -303,7 +305,7 @@ func update_obstacles(time: float) -> void:
 # ion thrusters, front/rear lights and emissive acceleration trail.
 func car(color: Color) -> Node3D:
 	var n:=Node3D.new()
-	var body:=material(color,0.06,0.68,0.22)
+	var body:=material(color,0.12,0.53,0.23)
 	var carbon:=material(Color(0.027,0.035,0.06),0,0.68,0.3)
 	var lamp:=neon(color)
 	var glass:=material(Color(0.025,0.075,0.16),0.12,0.8,0.12)
@@ -331,10 +333,14 @@ func car(color: Color) -> Node3D:
 		box(n,Vector3(0.85*side,0.08,1.92),Vector3(0.66,0.29,0.16),lamp)
 		box(n,Vector3(1.4*side,0.40,1.72),Vector3(0.10,0.7,0.57),body)
 	box(n,Vector3(0,0.67,1.71),Vector3(3.0,0.12,0.65),carbon)
+	box(n,Vector3(0,0.72,1.69),Vector3(2.98,0.06,0.56),body)
+	box(n,Vector3(0,0.16,1.91),Vector3(0.66,0.11,0.13),carbon)
+	for x in [-0.23,0.0,0.23]:
+		box(n,Vector3(x,0.16,1.98),Vector3(0.09,0.06,0.05),lamp)
 	box(n,Vector3(0,0.74,1.98),Vector3(2.8,0.07,0.08),lamp)
-	var flame:=Node3D.new();flame.name="Thrusters";n.add_child(flame)
+	var flame:=Node3D.new();flame.name="Thrusters";flame.position=Vector3(0,0,1.96);n.add_child(flame)
 	for side in [-1.0,1.0]:
-		var jet:=box(flame,Vector3(0.78*side,-0.02,2.3),Vector3(0.19,0.13,0.8),lamp)
+		var jet:=box(flame,Vector3(0.78*side,-0.02,0.39),Vector3(0.19,0.13,0.8),lamp)
 		jet.name="Jet"
 	var spark_mat := neon(Color(1,0.58,0.16))
 	var sparks:=Node3D.new();sparks.name="DriftSparks";n.add_child(sparks)
@@ -347,5 +353,5 @@ func car(color: Color) -> Node3D:
 func paint_car(racer, elapsed: float) -> void:
 	racer.node.transform=racer.pose(track)
 	var flame:=racer.node.get_node("Thrusters") as Node3D
-	flame.scale.z=1.0+racer.speed/65.0+racer.heat*4.4
+	flame.scale.z=0.75+racer.speed/85.0+racer.heat*5.2
 	(racer.node.get_node("DriftSparks") as Node3D).visible=racer.drifting and int(elapsed*25.0)%3!=0

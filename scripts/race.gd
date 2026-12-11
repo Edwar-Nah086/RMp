@@ -39,7 +39,7 @@ func _ready() -> void:
 		car.node=world.car(car.color);world.add_child(car.node)
 		cars.append(car)
 	player=cars[0]
-	camera=Camera3D.new();camera.name="ChaseCamera";camera.near=0.18;camera.far=3400;camera.fov=81
+	camera=Camera3D.new();camera.name="ChaseCamera";camera.near=0.18;camera.far=3400;camera.fov=75
 	add_child(camera);camera.current=true
 	var effects:=CanvasLayer.new();effects.layer=1;add_child(effects)
 	var screen:=ColorRect.new();screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -210,9 +210,9 @@ func _update_camera(dt: float, snap := false) -> void:
 	var f:Dictionary=track.sample(player.progress,player.branch)
 	var pos:Vector3=player.node.position
 	var speed_ratio: float=player.speed/130.0
-	var offset:=14.8+speed_ratio*4.5
-	var desired:Vector3=pos-f.forward*offset+f.up*(6.2+speed_ratio*0.9)
-	var target:Vector3=pos+f.forward*(17.0+speed_ratio*13.0)+f.up*1.7
+	var offset:=10.2+speed_ratio*2.2
+	var desired:Vector3=pos-f.forward*offset+f.up*(4.8+speed_ratio*0.6)
+	var target:Vector3=pos+f.forward*(15.0+speed_ratio*11.0)+f.up*1.2
 	# Up follows the same transported frame as the road, so inversion remains readable.
 	var goal:=Transform3D(Basis.looking_at((target-desired).normalized(),f.up),desired)
 	if snap or state=="menu":camera.transform=goal
@@ -220,7 +220,7 @@ func _update_camera(dt: float, snap := false) -> void:
 		var alpha:=1.0-exp(-dt*10.0)
 		camera.position=camera.position.lerp(goal.origin,alpha)
 		camera.basis=Basis(camera.basis.get_rotation_quaternion().slerp(goal.basis.get_rotation_quaternion(),alpha))
-	camera.fov=lerpf(camera.fov,81.0+speed_ratio*11.0+player.heat*11.0,1.0-exp(-dt*4.0))
+	camera.fov=lerpf(camera.fov,75.0+speed_ratio*8.0+player.heat*8.0,1.0-exp(-dt*4.0))
 
 func _self_test() -> void:
 	# Exercise the actual scene until the player crosses the final finish line.

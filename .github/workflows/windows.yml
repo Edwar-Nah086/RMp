@@ -9,7 +9,7 @@ permissions:
 
 env:
   GODOT_VERSION: 4.7.2
-  TAG: v0.1.0
+  TAG: v0.1.1
 
 jobs:
   build:
@@ -118,5 +118,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Preserving existing published version"
           else
-            gh release create "$TAG" package/RMp-Windows-x64.zip package/SHA256SUMS.txt package/previews/*.png --target "$HEAD_SHA" --title "RMp 0.1.0 - Rift Motor Protocol" --notes "Original 3D cyberpunk racing prototype by Nah086. District 09: 3.8 km aerial circuit, six pilots, three laps, loop, drift, boost, slipstream, glass section, branch, dynamic obstacles and reactive original soundtrack. No Python or Godot installation needed to play. Extract the whole ZIP. Unsigned executable. Tested game scene, real renderer captures and Windows executable smoke test."
+            gh release create "$TAG" package/RMp-Windows-x64.zip package/SHA256SUMS.txt package/previews/*.png --target "$HEAD_SHA" --title "RMp 0.1.1 - Rift Motor Protocol" --notes "Original 3D cyberpunk racing prototype by Nah086. District 09: 3.8 km aerial circuit, six pilots, three laps, loop, drift, boost, slipstream, glass section, branch, dynamic obstacles and reactive original soundtrack. No Python or Godot installation needed to play. Extract the whole ZIP. Unsigned executable. Tested game scene, real renderer captures and Windows executable smoke test."
           fi
