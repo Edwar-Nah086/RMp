@@ -1,13 +1,14 @@
-# Diseño técnico — RMp 0.1.1
+# Diseño técnico — RMp 0.2.0
 
 ## Objetivo y alcance
 
-Probar el vértigo de las carreras aéreas y una conducción legible por encima de 300 km/h. El primer nivel es **Distrito 09**, un circuito completamente original de ~3,835 m por vuelta. La pista, sus coches y el arte de ciudad se construyen matemáticamente en Godot. No se usan assets ni trazados de franquicias externas.
+Probar el vértigo de las carreras aéreas y una conducción legible por encima de 300 km/h. El catálogo contiene Distrito 09 (3,877 m), Puerto Cromo (4,215 m) y Nébula Alta (4,648 m), cada uno con una curva 3D, entorno y atajo propios. La pista, sus coches y el arte de ciudad se construyen matemáticamente en Godot. No se usan assets ni trazados de franquicias externas.
 
 ## Componentes
 
 | Módulo | Responsabilidad |
 |---|---|
+| `catalog.gd` | Seis referencias de marcas, conceptos ficticios, estadísticas arcade y selector de tres trazados. |
 | `track.gd` | Spline Catmull-Rom cerrada, remuestreo casi uniforme de 4 m, tabla de longitud, marcos y zonas; rama alternativa. |
 | `vehicle.gd` | Estado de cada piloto, integración longitudinal y lateral, energía, boost, rebufo, deriva, caída, pose 3D. No conoce el HUD ni la IA. |
 | `race.gd` | Máquina de estados, controles, cinco IA, detección de obstáculos y contactos, clasificación y fin de carrera. Chases camera. |
@@ -21,7 +22,9 @@ Probar el vértigo de las carreras aéreas y una conducción legible por encima 
 
 ```mermaid
 flowchart TD
-  M[Menú] --> C[Cuenta regresiva]
+  M[Menú] --> G[Garaje]
+  G --> S[Elegir circuito]
+  S --> C[Cuenta regresiva]
   C --> R[Carrera]
   R --> I[Leer entrada y calcular IA]
   I --> V[Integrar velocidad energía posición]
@@ -63,7 +66,7 @@ Se integra velocidad por aceleración, frenado, arrastre y componente gravitator
 - Loop helicoidal de radio nominal 72 m y desplazamiento lateral (entrada y salida separadas).
 - Túnel de iones.
 - Curvas de alto peralte, panorámica de rascacielos.
-- Ramal fantasma: desvío paramétrico lateral de 42 m y vertical de 18 m, convergente con el trayecto principal y bonus de energía en su centro.
+- Ramal fantasma: trayectoria Bézier de menor longitud física entre bifurcación y reincorporación, con obstáculo dinámico y placas de energía.
 - Pasarela translúcida y regreso a línea de meta.
 
 ## IA y obstáculos
@@ -81,3 +84,12 @@ La calle es un material shader oscuro con patrón húmedo, líneas discontinuas 
 - CI importa Godot, prueba la escena, obtiene capturas reales, exporta Windows x64 y verifica el ejecutable.
 
 Prototipo ampliable: ajustar puntos de control y zonas para nuevas pistas; configurar chasis con perfiles de aceleración y manejo; añadir RigidBody3D o un modelo de neumáticos si luego se desea una física más realista; agregar menú de gráficos y multijugador en etapas independientes.
+
+
+## Ampliación 0.2.0
+
+- `Catalog.CARS` define el nombre ficticio, marca de referencia, geometría, color, límites de velocidad, aceleración, manejo y eficiencia por vehículo. El garaje genera la malla en un SubViewport independiente.
+- `Catalog.COURSES` permite seleccionar los tres perfiles. Track.build(id) construye los puntos de control y longitudes independientes; la carrera reconstruye la ciudad y los coches al confirmar.
+- El atajo se parametriza por su propia longitud física L_b. Su progreso común equivalente al tramo principal de longitud L_p avanza (v * dt) * L_p/L_b. Al llegar a la salida, el exceso de distancia continúa por la ruta principal. La proyección de entrada evita saltos de progreso; las pruebas verifican continuidad de extremos, progreso y crédito por completar el atajo.
+- Dirección de entrada calculada según el lado real del ramal, ancho reducido, obstáculo móvil exclusivo, flecha y aviso del HUD. La IA puede aprovechar el mismo sistema.
+- CI comprueba 57 casos y corre tres carreras completas, además de capturas del garaje, selector, tres circuitos, loop y atajo.

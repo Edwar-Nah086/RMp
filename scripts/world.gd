@@ -90,13 +90,16 @@ void fragment(){
 	return m
 
 func build(course) -> void:
-	track=course; rng.seed=87031
+	track=course;rng.seed=track.city_seed
+	if track.course_index==1:palette={"cyan":Color(0.08,0.78,0.92),"magenta":Color(1,0.46,0.10),"amber":Color(0.56,1,0.2)}
+	elif track.course_index==2:palette={"cyan":Color(0.62,0.38,1),"magenta":Color(0.14,0.93,1),"amber":Color(1,0.66,0.24)}
 	road_material=_road_shader()
 	glass_material=material(Color(0.055,0.23,0.34,0.32),0.2,0.48,0.20,true)
 	border=neon(palette.cyan); pink=neon(palette.magenta); gold=neon(palette.amber)
 	support=material(Color(0.035,0.045,0.070),0.0,0.65,0.36)
 	_make_environment()
 	_make_city()
+	_make_landmarks()
 	_make_track(false)
 	_make_track(true)
 	_make_features()
@@ -106,12 +109,12 @@ func _make_environment() -> void:
 	sky=WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode=Environment.BG_COLOR
-	e.background_color=Color(0.043,0.057,0.113)
+	e.background_color=[Color(0.043,0.057,0.113),Color(0.075,0.043,0.065),Color(0.075,0.055,0.17)][track.course_index]
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color=Color(0.46,0.54,0.72)
 	e.ambient_light_energy=1.0
 	e.fog_enabled=true
-	e.fog_light_color=Color(0.055,0.072,0.14)
+	e.fog_light_color=[Color(0.055,0.072,0.14),Color(0.12,0.065,0.065),Color(0.115,0.09,0.22)][track.course_index]
 	e.fog_density=0.00065
 	e.fog_sky_affect=0.15
 	sky.environment=e
@@ -151,7 +154,7 @@ func _make_city() -> void:
 	for x in range(-12,19):
 		for z in range(-16,17):
 			if rng.randf()<0.20: continue
-			var cx := x*74.0+rng.randf_range(-7,7)
+			var cx := x*74.0+rng.randf_range(-7,7)-(450.0 if track.course_index==2 else 0.0)
 			var cz := z*74.0+rng.randf_range(-7,7)
 			var w := rng.randf_range(24,49)
 			var d := rng.randf_range(25,48)
@@ -159,6 +162,15 @@ func _make_city() -> void:
 			# Skyline outside the actual race corridor, preserving all road clearance.
 			if cx<-150 or cx>770 or cz<-680 or cz>840:
 				h*=rng.randf_range(1.15,2.05)
+			# Track clearance must also include the independent shortcut.
+			var clearance:=INF
+			for k in range(0,track.points.size(),10):
+				var q:Vector3=track.points[k]
+				if Vector2(q.x-cx,q.z-cz).length()<maxf(w,d)*0.8+30.0:clearance=minf(clearance,q.y-13.0)
+			for k in range(0,track.branch_points.size(),6):
+				var q:Vector3=track.branch_points[k]
+				if Vector2(q.x-cx,q.z-cz).length()<maxf(w,d)*0.8+22.0:clearance=minf(clearance,q.y-13.0)
+			h=minf(h,clearance+10.0)
 			var p := Vector3(cx,-10+h*0.5,cz)
 			(towers if rng.randf()<0.6 else towers2).append(_tr(p,Vector3(w,h,d)))
 			rooftops.append(_tr(Vector3(cx,h-9.4,cz),Vector3(w+0.7,0.6,d+0.7)))
@@ -186,6 +198,30 @@ func _make_city() -> void:
 		t.assign(windows[i])
 		_multimesh("City light matrix "+str(i),t,neon([Color(0.07,0.49,0.78),Color(0.65,0.12,0.42),Color(0.8,0.46,0.10)][i]))
 
+func _make_landmarks() -> void:
+	if track.course_index==1:
+		# Industrial dock cranes and stacks visible below the eastern loop.
+		var metal:=material(Color(0.22,0.17,0.11),0.02,0.5,0.4)
+		for x in [700.0,845.0,990.0]:
+			for z in [285.0,425.0]:
+				var crane:=Node3D.new();crane.position=Vector3(x,0,z);add_child(crane)
+				box(crane,Vector3(0,24,0),Vector3(5,48,5),metal)
+				box(crane,Vector3(-20,46,0),Vector3(48,5,5),metal)
+				box(crane,Vector3(-20,47,3),Vector3(44,0.32,0.32),gold)
+				box(crane,Vector3(-39,31,0),Vector3(0.44,28,0.44),support)
+		for i in range(28):
+			var cx:=900.0+(i%7)*22.0;var cz:=30.0+floori(i/7.0)*15.0
+			box(self,Vector3(cx,3.5,cz),Vector3(17,6,10),material(Color(0.2,0.12,0.09) if i%2==0 else Color(0.045,0.17,0.2),0.04,0.35))
+	elif track.course_index==2:
+		# Violet observation spires and floating ring beacons in the high city.
+		for i in range(5):
+			var x:float=-390-i*90;var z:float=150+i*120
+			var tower:=Node3D.new();tower.position=Vector3(x,125,z);add_child(tower)
+			box(tower,Vector3(0,-48,0),Vector3(9,96,9),support)
+			var mesh:=TorusMesh.new();mesh.inner_radius=12;mesh.outer_radius=13
+			var ring:=MeshInstance3D.new();ring.mesh=mesh;ring.material_override=border;tower.add_child(ring)
+			box(tower,Vector3(0,0,0),Vector3(4,20,4),pink)
+
 func _ribbon(st: SurfaceTool,f: Dictionary,g: Dictionary,left: float,right: float,height: float,s: float,t: float) -> void:
 	_quad(st,f.position+f.right*left+f.up*height,
 		f.position+f.right*right+f.up*height,
@@ -204,11 +240,13 @@ func _make_track(branch: bool) -> void:
 		var t := lerpf(start,end,float(i+1)/count)
 		var f: Dictionary = track.sample(s,branch);var g: Dictionary = track.sample(t,branch)
 		# Clip coincident branch geometry at the fork mouth; tapered width is sampled per vertex.
-		if branch and track.branch_weight((s+t)*0.5)<0.045: continue
+		if branch and (s<start+4.0 or t>end-4.0): continue
 		var w: float = track.width_at(s,branch)*0.5
 		var v: float = track.width_at(t,branch)*0.5
 		var is_glass: bool = not branch and track.is_zone((s+t)*0.5,"glass")
 		var st := glass if is_glass else road
+		if branch:
+			f.position+=f.up*0.07;g.position+=g.up*0.07
 		var gap:bool=not branch and track.is_zone((s+t)*0.5,"jump")
 		if not gap:
 			_quad(st,f.position-f.right*w,f.position+f.right*w,g.position+g.right*v,g.position-g.right*v,(f.up+g.up).normalized(),Vector2(0,s),Vector2(1,s),Vector2(1,t),Vector2(0,t))
@@ -264,10 +302,16 @@ func _make_features() -> void:
 	for sign_side in [-1.0,1.0]:
 		box(arch,Vector3(12.7*sign_side,6.0,0),Vector3(0.6,12,0.9),border)
 	box(arch,Vector3(0,12,0),Vector3(25.9,0.75,1.2),border)
-	var title:=Label3D.new();title.text="RIFT / DISTRICT 09";title.font_size=90;title.pixel_size=0.043
+	var title:=Label3D.new();title.text="RIFT / "+track.title;title.font_size=90;title.pixel_size=0.043
 	title.position=Vector3(0,11.5,0.8);title.rotation.y=0
 	title.modulate=Color(0.62,0.93,1);title.outline_size=8
 	arch.add_child(title)
+	# Directional warning before the physical shortcut entrance.
+	var fork:Dictionary=track.sample(track.branch_start-47.0)
+	var gate_ad:=Node3D.new();gate_ad.transform=Transform3D(Basis(fork.right,fork.up,-fork.forward),fork.position+fork.up*8.5)
+	add_child(gate_ad)
+	var sign:=Label3D.new();sign.text=("%s  →" % track.shortcut_title) if track.branch_side>0 else ("←  %s" % track.shortcut_title)
+	sign.font_size=76;sign.pixel_size=0.047;sign.modulate=palette.amber;sign.outline_size=9;gate_ad.add_child(sign)
 	# Holographic ads near different segments, kept outside the lane.
 	for data in [[90.0,-26.0,"NOVA\nENERGY"],[float(track.markers["bank"])+60,29.0,"VOID / 09"],[float(track.markers["fork"])-75,-32.0,"RIFT\nINDUSTRIES"],[float(track.markers["glass"]),28.0,"SKYLINK"]]:
 		var frame: Dictionary=track.sample(float(data[0]))
@@ -281,7 +325,7 @@ func _make_features() -> void:
 		ad.add_child(label)
 
 func _make_obstacles() -> void:
-	var locations: Array[float] = [float(track.markers["loop_out"])+250,float(track.markers["bank"])+265,float(track.markers["merge"])+135,float(track.markers["glass"])+45]
+	var locations: Array[float] = [float(track.markers["loop_out"])+250,float(track.markers["bank"])+265,float(track.markers["merge"])+135,float(track.markers["glass"])+45,lerpf(track.branch_start,track.branch_end,0.58)]
 	for i in range(locations.size()):
 		var n:=Node3D.new();add_child(n)
 		box(n,Vector3(0,0.9,0),Vector3(4.0,1.8,2.0),material(Color(0.14,0.045,0.10),0.1,0.55))
@@ -291,19 +335,19 @@ func _make_obstacles() -> void:
 		var marker:=Label3D.new();marker.text="HAZARD";marker.font_size=42;marker.pixel_size=0.035
 		marker.position=Vector3(0,3.35,0);marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.modulate=palette.amber
 		n.add_child(marker)
-		obstacle_nodes.append(n);obstacle_specs.append({"s":locations[i],"lane":0.0,"phase":i*1.9})
+		obstacle_nodes.append(n);obstacle_specs.append({"s":locations[i],"lane":0.0,"phase":i*1.9,"branch":i==locations.size()-1})
 	update_obstacles(0.0)
 
 func update_obstacles(time: float) -> void:
 	for i in range(obstacle_specs.size()):
 		var o:=obstacle_specs[i]
-		o.lane=sin(time*0.83+float(o.phase))*7.2
-		var f: Dictionary=track.sample(float(o.s))
+		o.lane=sin(time*0.83+float(o.phase))*(3.3 if o.branch else 7.2)
+		var f: Dictionary=track.sample(float(o.s),bool(o.branch))
 		obstacle_nodes[i].transform=Transform3D(Basis(f.right,f.up,-f.forward),f.position+f.right*float(o.lane))
 
 # Vehicle design: tapered carbon monocoque, cockpit, enclosed wheel/fan housings,
 # ion thrusters, front/rear lights and emissive acceleration trail.
-func car(color: Color) -> Node3D:
+func car(color: Color, shape := 0) -> Node3D:
 	var n:=Node3D.new()
 	var body:=material(color,0.12,0.53,0.23)
 	var carbon:=material(Color(0.027,0.035,0.06),0,0.68,0.3)
@@ -311,15 +355,20 @@ func car(color: Color) -> Node3D:
 	var glass:=material(Color(0.025,0.075,0.16),0.12,0.8,0.12)
 	# Two low, tapered chassis prisms.
 	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var width:float=[1.0,1.15,0.95,1.06,1.02,0.91][shape]
+	var nose:float=[1.0,0.75,1.12,1.05,1.17,0.88][shape]
 	var ring1:=PackedVector3Array([Vector3(-1.45,-0.35,1.85),Vector3(1.45,-0.35,1.85),Vector3(1.08,-0.2,-2.25),Vector3(-1.08,-0.2,-2.25)])
 	var ring2:=PackedVector3Array([Vector3(-1.2,0.27,1.5),Vector3(1.2,0.27,1.5),Vector3(0.78,0.12,-2.05),Vector3(-0.78,0.12,-2.05)])
+	for i in range(4):
+		ring1[i].x*=width if i<2 else nose
+		ring2[i].x*=width if i<2 else nose
 	for i in range(4):
 		var j: int=(i+1)%4
 		_quad(st,ring1[i],ring1[j],ring2[j],ring2[i],(ring1[j]-ring1[i]).cross(ring2[i]-ring1[i]).normalized())
 	_quad(st,ring2[0],ring2[1],ring2[2],ring2[3],Vector3.UP)
 	_quad(st,ring1[3],ring1[2],ring1[1],ring1[0],Vector3.DOWN)
 	var mesh:=MeshInstance3D.new();mesh.mesh=st.commit();mesh.material_override=body;n.add_child(mesh)
-	var cockpit:=box(n,Vector3(0,0.46,-0.18),Vector3(1.38,0.66,1.63),glass)
+	var cockpit:=box(n,Vector3(0,0.46,-0.18),Vector3([1.38,1.12,1.49,1.50,1.63,1.28][shape],[0.66,0.49,0.78,0.64,0.82,0.61][shape],[1.63,1.33,1.83,1.52,1.95,1.72][shape]),glass)
 	cockpit.rotation.x=-0.05
 	box(n,Vector3(0,0.80,-0.13),Vector3(0.10,0.10,1.46),lamp)
 	box(n,Vector3(0,-0.32,0.15),Vector3(2.28,0.28,3.65),carbon)
@@ -332,12 +381,21 @@ func car(color: Color) -> Node3D:
 		box(n,Vector3(0.79*side,-0.02,-2.19),Vector3(0.61,0.14,0.11),neon(Color(0.70,0.96,1)))
 		box(n,Vector3(0.85*side,0.08,1.92),Vector3(0.66,0.29,0.16),lamp)
 		box(n,Vector3(1.4*side,0.40,1.72),Vector3(0.10,0.7,0.57),body)
-	box(n,Vector3(0,0.67,1.71),Vector3(3.0,0.12,0.65),carbon)
-	box(n,Vector3(0,0.72,1.69),Vector3(2.98,0.06,0.56),body)
+	if shape in [1,3]:
+		for side in [-1.0,1.0]:
+			box(n,Vector3(side*1.52,0.26,0.10),Vector3(0.42,0.45,2.5),body)
+	if shape in [2,4]:
+		box(n,Vector3(0,0.33,-1.55),Vector3(1.9,0.30,1.02),body)
+	if shape==5:
+		box(n,Vector3(0,0.35,-1.3),Vector3(0.22,0.36,1.5),lamp)
+		for side in [-1.0,1.0]:box(n,Vector3(side*1.45,0.19,1.12),Vector3(0.40,0.30,0.65),body)
+	var wing_h:float=[0.67,0.84,0.47,0.93,0.63,0.74][shape]
+	box(n,Vector3(0,wing_h,1.71),Vector3(3.0*width,0.12,0.65),carbon)
+	box(n,Vector3(0,wing_h+0.05,1.69),Vector3(2.98*width,0.06,0.56),body)
 	box(n,Vector3(0,0.16,1.91),Vector3(0.66,0.11,0.13),carbon)
 	for x in [-0.23,0.0,0.23]:
 		box(n,Vector3(x,0.16,1.98),Vector3(0.09,0.06,0.05),lamp)
-	box(n,Vector3(0,0.74,1.98),Vector3(2.8,0.07,0.08),lamp)
+	box(n,Vector3(0,wing_h+0.07,1.98),Vector3(2.8*width,0.07,0.08),lamp)
 	var flame:=Node3D.new();flame.name="Thrusters";flame.position=Vector3(0,0,1.96);n.add_child(flame)
 	for side in [-1.0,1.0]:
 		var jet:=box(flame,Vector3(0.78*side,-0.02,0.39),Vector3(0.19,0.13,0.8),lamp)

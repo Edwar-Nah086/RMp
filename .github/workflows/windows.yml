@@ -1,7 +1,7 @@
 name: RMp - Build and validate
 on:
   push:
-    branches: [main]
+    branches: [main, feature/hyper-routes]
   workflow_dispatch:
 
 permissions:
@@ -9,7 +9,7 @@ permissions:
 
 env:
   GODOT_VERSION: 4.7.2
-  TAG: v0.1.1
+  TAG: v0.2.0
 
 jobs:
   build:
@@ -41,19 +41,24 @@ jobs:
           ! grep -E 'SCRIPT ERROR|Parse Error' "$RUNNER_TEMP/import.log"
           godot --headless --path . --script tests/test_physics.gd
           timeout 90s godot --headless --path . -- --self-test 2>&1 | tee "$RUNNER_TEMP/scene.log"
-          grep -F 'PASS RMp full race' "$RUNNER_TEMP/scene.log"
+          test "$(grep -c 'PASS RMp full race' "$RUNNER_TEMP/scene.log")" -eq 3
           ! grep -E 'SCRIPT ERROR|SHADER ERROR' "$RUNNER_TEMP/scene.log"
       - name: Capture actual 3D renderer
         shell: bash
         run: |
           set -euxo pipefail
           mkdir -p dist/previews
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 90s xvfb-run -a -s '-screen 0 1280x720x24' godot --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 -- --capture="$PWD/dist/previews" 2>&1 | tee "$RUNNER_TEMP/render.log"
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 180s xvfb-run -a -s '-screen 0 1280x720x24' godot --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 -- --capture="$PWD/dist/previews" 2>&1 | tee "$RUNNER_TEMP/render.log"
           grep -F 'PASS RMp GPU captures' "$RUNNER_TEMP/render.log"
           ! grep -E 'SCRIPT ERROR|SHADER ERROR|Shader compilation failed' "$RUNNER_TEMP/render.log"
           test -s dist/previews/RMp-Menu.png
           test -s dist/previews/RMp-Carrera.png
           test -s dist/previews/RMp-Loop.png
+          test -s dist/previews/RMp-Garaje.png
+          test -s dist/previews/RMp-Circuitos.png
+          test -s dist/previews/RMp-Puerto.png
+          test -s dist/previews/RMp-Nebula.png
+          test -s dist/previews/RMp-Atajo.png
       - name: Export Windows portable
         shell: bash
         run: |
@@ -118,5 +123,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Preserving existing published version"
           else
-            gh release create "$TAG" package/RMp-Windows-x64.zip package/SHA256SUMS.txt package/previews/*.png --target "$HEAD_SHA" --title "RMp 0.1.1 - Rift Motor Protocol" --notes "Original 3D cyberpunk racing prototype by Nah086. District 09: 3.8 km aerial circuit, six pilots, three laps, loop, drift, boost, slipstream, glass section, branch, dynamic obstacles and reactive original soundtrack. No Python or Godot installation needed to play. Extract the whole ZIP. Unsigned executable. Tested game scene, real renderer captures and Windows executable smoke test."
+            gh release create "$TAG" package/RMp-Windows-x64.zip package/SHA256SUMS.txt package/previews/*.png --target "$HEAD_SHA" --title "RMp 0.2.0 - Rift Motor Protocol" --notes "Original 3D cyberpunk racing prototype by Nah086. Hyper Routes: three original aerial circuits, six selectable fictional car concepts with different handling and performance, physically shorter alternate paths, dynamic obstacles and reactive original soundtrack. Reference marques are descriptive, no official models or logos. No Python or Godot installation needed to play. Extract the whole ZIP. Unsigned executable. Tested game scene, real renderer captures and Windows executable smoke test."
           fi
